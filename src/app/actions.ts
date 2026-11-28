@@ -154,12 +154,22 @@ export async function deleteRecipe(recipeId: string): Promise<Result> {
   if (!recipe) return { ok: false, error: "이미 삭제된 레시피예요" };
   if (recipe.author_id !== userId) return { ok: false, error: "이 레시피를 삭제할 권한이 없어요" };
 
-  const { data: files } = await supabase.storage.from(IMAGE_BUCKET).list(recipeId, { limit: 100 });
-  if (files?.length) {
-    const { error } = await supabase.storage
-      .from(IMAGE_BUCKET)
-      .remove(files.map((f) => `${recipeId}/${f.name}`));
-    if (error) return { ok: false, error: "사진을 지우지 못했어요. 다시 시도해 주세요" };
+  // DB에 연결된 사진 + 폴더에 남아 있는 파일(업로드 후 연결 전에 끊긴 것)을 모두 지운다
+  const [{ data: rows }, { data: listed }] = await Promise.all([
+    supabase.from("recipe_images").select("storage_path").eq("recipe_id", recipeId),
+    supabase.storage.from(IMAGE_BUCKET).list(recipeId, { limit: 1000 }),
+  ]);
+  const paths = [
+    ...new Set([
+      ...(rows ?? []).map((r) => r.storage_path as string),
+      ...(listed ?? []).map((f) => `${recipeId}/${f.name}`),
+    ]),
+  ];
+  if (paths.length) {
+    const { data: removed, error } = await supabase.storage.from(IMAGE_BUCKET).remove(paths);
+    // 권한 문제면 에러 없이 0개가 지워지므로 개수도 확인한다
+    if (error || (removed?.length ?? 0) < (rows?.length ?? 0))
+      return { ok: false, error: "사진을 지우지 못했어요. 다시 시도해 주세요" };
   }
 
   const { error } = await supabase.from("recipes").delete().eq("id", recipeId);
