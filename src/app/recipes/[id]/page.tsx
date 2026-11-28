@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DeleteRecipeButton } from "@/components/delete-recipe-button";
 import { ChevronLeftIcon, PencilIcon } from "@/components/icons";
+import { IngredientChecklist } from "@/components/ingredient-checklist";
 import { PhotoCarousel } from "@/components/photo-carousel";
 import { SaveButton } from "@/components/save-button";
 import { ShareButton } from "@/components/share-button";
@@ -116,13 +117,7 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[id]">)
 
       <section className="px-5 pt-7">
         <h2 className="mb-3 text-lg font-bold">재료</h2>
-        <ul>
-          {recipe.ingredients.map((item, i) => (
-            <li key={i} className="border-b border-line-soft py-2.5 text-[15px]">
-              {item}
-            </li>
-          ))}
-        </ul>
+        <IngredientChecklist items={recipe.ingredients} />
       </section>
 
       <section className="px-5 pt-7">

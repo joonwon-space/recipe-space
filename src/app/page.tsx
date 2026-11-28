@@ -3,6 +3,7 @@ import { TabScreen } from "@/components/bottom-nav";
 import { SearchIcon, UserIcon } from "@/components/icons";
 import { RecipeRow } from "@/components/recipe-row";
 import { listRecipes, listTags } from "@/lib/queries";
+import { getViewer } from "@/lib/viewer";
 
 const PAGE_SIZE = 20;
 
@@ -15,7 +16,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const q = first(sp.q)?.slice(0, 50) ?? "";
   const sort = first(sp.sort) === "popular" ? "popular" : "new";
   const tagParam = Number(first(sp.tag));
-  const tags = await listTags();
+  const [tags, viewer] = await Promise.all([listTags(), getViewer()]);
   const tag = tags.find((t) => t.id === tagParam);
   const shown = Math.min(Math.max(Number(first(sp.n)) || PAGE_SIZE, PAGE_SIZE), 200);
   // 한 개 더 가져와서 다음 묶음이 있는지 확인한다
@@ -47,8 +48,14 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         <h1 className="text-xl font-bold tracking-tight">
           Recipe<span className="text-accent"> Space</span>
         </h1>
-        <Link href="/me" aria-label="내 정보" className="flex size-11 items-center justify-center rounded-full bg-surface">
-          <UserIcon size={22} />
+        <Link
+          href="/me"
+          aria-label="내 정보"
+          className={`flex size-11 items-center justify-center rounded-full ${
+            viewer.profile ? "bg-accent text-base font-bold text-white" : "bg-surface"
+          }`}
+        >
+          {viewer.profile ? viewer.profile.nickname.slice(0, 1) : <UserIcon size={22} />}
         </Link>
       </header>
 
@@ -124,6 +131,15 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <p className="text-sm text-muted">
             {q || tag ? "다른 검색어나 태그로 찾아보세요" : "첫 레시피를 올려 보세요"}
           </p>
+          {q || tag ? (
+            <Link href="/" className="mt-2 flex h-11 items-center rounded-[10px] border border-line px-5 text-sm font-semibold">
+              전체 보기
+            </Link>
+          ) : (
+            <Link href="/recipes/new" className="mt-2 flex h-11 items-center rounded-[10px] bg-accent px-5 text-sm font-semibold text-white">
+              레시피 올리기
+            </Link>
+          )}
         </div>
       )}
     </TabScreen>
