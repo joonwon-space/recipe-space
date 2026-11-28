@@ -374,6 +374,20 @@ export function RecipeForm({ tags, recipe }: { tags: Tag[]; recipe?: RecipeDetai
                 value={v}
                 onChange={(e) => updateAt(ingredients, setIngredients, i, e.target.value)}
                 aria-label={`재료 ${i + 1}`}
+                enterKeyHint="next"
+                onKeyDown={(e) => {
+                  // Enter 로 다음 재료 칸으로 넘어간다 (마지막 칸이면 새 칸 추가). 한글 조합 중에는 무시한다.
+                  if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                  e.preventDefault();
+                  const form = e.currentTarget.form;
+                  if (i === ingredients.length - 1) {
+                    if (!v.trim() || ingredients.length >= LIMITS.ingredientsMax) return;
+                    setIngredients([...ingredients, ""]);
+                  }
+                  requestAnimationFrame(() =>
+                    form?.querySelector<HTMLInputElement>(`input[aria-label="재료 ${i + 2}"]`)?.focus(),
+                  );
+                }}
                 placeholder="예) 돼지 앞다리살 200g"
                 className={`${field} h-[46px] min-w-0 flex-1`}
               />

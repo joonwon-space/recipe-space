@@ -3,6 +3,7 @@ import Link from "next/link";
 import { TabScreen } from "@/components/bottom-nav";
 import { StarIcon } from "@/components/icons";
 import { RecipeCover } from "@/components/recipe-cover";
+import { UnsaveButton } from "@/components/unsave-button";
 import { listSavedRecipes } from "@/lib/queries";
 import { formatMinutes } from "@/lib/recipe";
 import { requireProfile } from "@/lib/viewer";
@@ -32,7 +33,8 @@ export default async function SavedPage() {
       ) : (
         <ul className="grid grid-cols-2 content-start gap-x-3 gap-y-5 px-5 pt-4">
           {recipes.map((r) => (
-            <li key={r.id}>
+            <li key={r.id} className="relative">
+              <UnsaveButton recipeId={r.id} title={r.title} />
               <Link href={`/recipes/${r.id}`} className="flex flex-col gap-2">
                 <RecipeCover path={r.coverPath} alt="" sizes="(max-width: 448px) 50vw, 210px" className="aspect-square rounded-xl" />
                 <span className="flex flex-col gap-0.5">

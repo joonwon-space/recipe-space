@@ -3,16 +3,28 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DeleteRecipeButton } from "@/components/delete-recipe-button";
 import { ChevronLeftIcon, PencilIcon } from "@/components/icons";
-import { RecipeCover } from "@/components/recipe-cover";
+import { PhotoCarousel } from "@/components/photo-carousel";
 import { SaveButton } from "@/components/save-button";
+import { ShareButton } from "@/components/share-button";
 import { VideoAccordion } from "@/components/video-accordion";
 import { getRecipe, isSaved } from "@/lib/queries";
-import { DIFFICULTY_LABEL, formatDate, formatMinutes, youtubeId } from "@/lib/recipe";
+import { DIFFICULTY_LABEL, formatDate, formatMinutes, imageUrl, youtubeId } from "@/lib/recipe";
 import { getViewer } from "@/lib/viewer";
 
 export async function generateMetadata({ params }: PageProps<"/recipes/[id]">): Promise<Metadata> {
   const recipe = await getRecipe((await params).id);
-  return { title: recipe ? `${recipe.title} · Recipe Space` : "Recipe Space" };
+  if (!recipe) return { title: "Recipe Space" };
+  const description =
+    recipe.description ?? `${recipe.authorNickname}님의 레시피 · 재료 ${recipe.ingredients.length}가지`;
+  return {
+    title: `${recipe.title} · Recipe Space`,
+    description,
+    openGraph: {
+      title: recipe.title,
+      description,
+      images: recipe.coverPath ? [imageUrl(recipe.coverPath)] : undefined,
+    },
+  };
 }
 
 export default async function RecipePage({ params }: PageProps<"/recipes/[id]">) {
@@ -23,12 +35,11 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[id]">)
   const saved = viewer.userId ? await isSaved(viewer.userId, recipe.id) : false;
   const isAuthor = viewer.userId === recipe.authorId;
   const videoId = recipe.videoUrl ? youtubeId(recipe.videoUrl) : null;
-  const [cover, ...rest] = recipe.imagePaths;
 
   return (
     <main className="mx-auto w-full max-w-md pb-12">
       <div className="relative">
-        <RecipeCover path={cover ?? null} alt={recipe.title} sizes="(max-width: 448px) 100vw, 448px" className="h-[300px]" priority />
+        <PhotoCarousel paths={recipe.imagePaths} title={recipe.title} />
         <Link
           href="/"
           aria-label="홈으로"
@@ -36,11 +47,9 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[id]">)
         >
           <ChevronLeftIcon size={22} />
         </Link>
-        {recipe.imagePaths.length > 1 && (
-          <span className="absolute bottom-4 right-4 rounded-xl bg-ink/70 px-2.5 py-1 text-xs text-white">
-            사진 {recipe.imagePaths.length}장
-          </span>
-        )}
+        <div className="absolute right-3 top-3">
+          <ShareButton title={recipe.title} />
+        </div>
       </div>
 
       <div className="flex flex-col gap-3 px-5 pt-5">
@@ -64,7 +73,8 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[id]">)
             recipeId={recipe.id}
             initialSaved={saved}
             initialCount={recipe.favoriteCount}
-            loggedIn={Boolean(viewer.profile)}
+            loggedIn={Boolean(viewer.userId)}
+            needsNickname={Boolean(viewer.userId) && !viewer.profile}
           />
         </div>
         <div className="flex items-center justify-between">
@@ -135,18 +145,6 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[id]">)
         </div>
       )}
 
-      {rest.length > 0 && (
-        <section className="px-5 pt-7">
-          <h2 className="mb-3 text-lg font-bold">사진</h2>
-          <ul className="grid grid-cols-3 gap-2">
-            {rest.map((p, i) => (
-              <li key={p}>
-                <RecipeCover path={p} alt={`${recipe.title} 사진 ${i + 2}`} sizes="150px" className="aspect-square rounded-lg" />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </main>
   );
 }

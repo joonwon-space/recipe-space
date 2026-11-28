@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useOptimistic, useState, useTransition } from "react";
 import { setSaved } from "@/app/actions";
 import { StarIcon } from "@/components/icons";
@@ -11,12 +12,16 @@ export function SaveButton({
   initialSaved,
   initialCount,
   loggedIn,
+  needsNickname = false,
 }: {
   recipeId: string;
   initialSaved: boolean;
   initialCount: number;
   loggedIn: boolean;
+  /** 로그인은 했지만 닉네임을 아직 정하지 않은 경우 */
+  needsNickname?: boolean;
 }) {
+  const router = useRouter();
   const [state, setOptimistic] = useOptimistic(
     { saved: initialSaved, count: initialCount },
     (_prev, next: { saved: boolean; count: number }) => next,
@@ -28,6 +33,10 @@ export function SaveButton({
   function toggle() {
     if (!loggedIn) {
       setSheetOpen(true);
+      return;
+    }
+    if (needsNickname) {
+      router.push(`/onboarding?next=${encodeURIComponent(`/recipes/${recipeId}`)}`);
       return;
     }
     const next = !state.saved;

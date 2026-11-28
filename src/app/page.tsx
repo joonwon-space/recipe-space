@@ -4,6 +4,8 @@ import { SearchIcon, UserIcon } from "@/components/icons";
 import { RecipeRow } from "@/components/recipe-row";
 import { listRecipes, listTags } from "@/lib/queries";
 
+const PAGE_SIZE = 20;
+
 function first(v: string | string[] | undefined) {
   return Array.isArray(v) ? v[0] : v;
 }
@@ -15,7 +17,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const tagParam = Number(first(sp.tag));
   const tags = await listTags();
   const tag = tags.find((t) => t.id === tagParam);
-  const recipes = await listRecipes({ q, tagId: tag?.id, sort });
+  const shown = Math.min(Math.max(Number(first(sp.n)) || PAGE_SIZE, PAGE_SIZE), 200);
+  // 한 개 더 가져와서 다음 묶음이 있는지 확인한다
+  const fetched = await listRecipes({ q, tagId: tag?.id, sort, limit: shown + 1 });
+  const hasMore = fetched.length > shown;
+  const recipes = fetched.slice(0, shown);
 
   // 현재 조건을 유지한 채 하나만 바꾼 주소
   const href = (patch: Record<string, string | undefined>) => {
@@ -81,7 +87,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
       <div className="flex items-center justify-between px-5 pb-1 pt-3">
         <span className="text-sm text-muted">
-          레시피 <b className="font-semibold text-ink">{recipes.length}</b>개
+          레시피 <b className="font-semibold text-ink">{recipes.length}</b>개{hasMore ? " 이상" : ""}
         </span>
         <nav aria-label="정렬" className="flex rounded-[10px] bg-surface p-[3px]">
           <Link href={href({ sort: undefined })} className={seg(sort === "new")} aria-current={sort === "new" ? "true" : undefined}>
@@ -94,11 +100,24 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       </div>
 
       {recipes.length ? (
-        <ul className="px-5 pt-1">
-          {recipes.map((r) => (
-            <RecipeRow key={r.id} recipe={r} />
-          ))}
-        </ul>
+        <>
+          <ul className="px-5 pt-1">
+            {recipes.map((r) => (
+              <RecipeRow key={r.id} recipe={r} />
+            ))}
+          </ul>
+          {hasMore && (
+            <div className="px-5 pt-4">
+              <Link
+                href={href({ n: String(shown + PAGE_SIZE) })}
+                scroll={false}
+                className="flex h-12 items-center justify-center rounded-xl border border-line text-sm font-semibold"
+              >
+                더 보기
+              </Link>
+            </div>
+          )}
+        </>
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 px-10 py-20 text-center">
           <p className="text-base font-semibold">{q || tag ? "찾는 레시피가 없어요" : "아직 올라온 레시피가 없어요"}</p>
