@@ -225,6 +225,24 @@ create trigger favorites_sync_count
   for each row execute function public.favorites_sync_count();
 
 -- ---------------------------------------------------------------------------
+-- Data API 권한
+-- 새 프로젝트는 public 스키마 테이블을 API에 자동으로 열지 않을 수 있어서 명시적으로 준다.
+-- 실제 행 단위 접근은 위 RLS 정책이 결정한다.
+-- ---------------------------------------------------------------------------
+grant usage on schema public to anon, authenticated;
+
+grant select on public.profiles, public.tags, public.recipes, public.recipe_tags, public.recipe_images
+  to anon, authenticated;
+
+grant insert, update on public.profiles to authenticated;
+grant delete on public.recipes to authenticated;  -- insert/update 는 위에서 컬럼 단위로 줬다
+grant insert, delete on public.recipe_tags to authenticated;
+grant insert, update, delete on public.recipe_images to authenticated;
+grant select, insert, delete on public.favorites to authenticated;
+
+grant execute on function public.is_recipe_author(uuid) to authenticated;
+
+-- ---------------------------------------------------------------------------
 -- Storage: recipe-images 버킷
 -- 경로 규칙: {recipe_id}/{uuid}.{ext}  → 이름이 겹쳐도 덮어쓰지 않는다
 -- 읽기는 공개, 쓰기·삭제는 해당 레시피 작성자만

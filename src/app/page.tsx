@@ -63,7 +63,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         </label>
       </form>
 
-      <nav aria-label="태그" className="flex gap-2 overflow-x-auto px-5 pb-1 pt-3.5">
+      <nav aria-label="태그" className="flex gap-2 overflow-x-auto px-5 pb-1 pt-3.5 [scrollbar-width:none]">
         <Link href={href({ tag: undefined })} className={chip(!tag)} aria-current={!tag ? "true" : undefined}>
           전체
         </Link>
